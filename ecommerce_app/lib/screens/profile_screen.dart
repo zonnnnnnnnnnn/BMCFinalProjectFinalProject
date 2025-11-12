@@ -9,21 +9,15 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-
-
-  // 1. Get Firebase instances
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final User? _currentUser = FirebaseAuth.instance.currentUser;
 
-  // 2. Form key and controllers for changing password
   final _formKey = GlobalKey<FormState>();
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
-  // 3. State variable for loading
   bool _isLoading = false;
 
-  // 4. Clean up controllers
   @override
   void dispose() {
     _newPasswordController.dispose();
@@ -31,170 +25,241 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.dispose();
   }
 
-  // ... (inside _ProfileScreenState)
-
-  // 1. This is the "Change Password" logic
   Future<void> _changePassword() async {
-    // 2. Validate the form
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
+    if (!_formKey.currentState!.validate()) return;
 
-    setState(() {
-      _isLoading = true;
-    });
+    setState(() => _isLoading = true);
 
     try {
-      // 3. This is the Firebase command to update the password
       await _currentUser!.updatePassword(_newPasswordController.text);
-
-      // 4. Show success message
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Password changed successfully!'),
           backgroundColor: Colors.green,
         ),
       );
-      // Clear the fields
       _formKey.currentState!.reset();
       _newPasswordController.clear();
       _confirmPasswordController.clear();
     } on FirebaseAuthException catch (e) {
-      // 5. Handle errors
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to change password: ${e.message}'),
           backgroundColor: Colors.red,
         ),
       );
-      print("Error changing password: ${e.code}");
-      // e.code 'requires-recent-login' is a common error
-      // This means the user's token is old.
-      // You can prompt them to log out and log back in.
+      debugPrint("Error changing password: ${e.code}");
     } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  // 1. --- THIS IS THE LOGOUT BUTTON FIX ---
   Future<void> _signOut() async {
-    // 2. Get the Navigator *before* the async call
-    //    (This avoids a "don't use BuildContext" warning)
     final navigator = Navigator.of(context);
-
-    // 3. This is your existing code
     await _auth.signOut();
-
-    // 4. --- THIS IS THE FIX ---
-    //    After signing out, pop all screens until we are
-    //    back at the very first screen (which is our AuthWrapper).
-    //    The AuthWrapper will then correctly show the LoginScreen.
     navigator.popUntil((route) => route.isFirst);
   }
 
-
   @override
   Widget build(BuildContext context) {
+    const gold = Color(0xFFFFD700); // gold color
+
     return Scaffold(
+      backgroundColor: Colors.black,
       appBar: AppBar(
         title: const Text('Profile'),
+        backgroundColor: Colors.black,
+        foregroundColor: gold,
+        elevation: 0,
       ),
+
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _signOut,
+        backgroundColor: gold,
+        icon: const Icon(Icons.logout, color: Colors.black),
+        label: const Text(
+          'Log Out',
+          style: TextStyle(
+            color: Colors.black,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // 1. User Info Section
-            Text(
-              'Logged in as:',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            Text(
-              _currentUser?.email ?? 'Not logged in',
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 24),
-            const Divider(),
-            const SizedBox(height: 16),
-
-            // 2. Change Password Form
-            Text(
-              'Change Password',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 16),
-            Form(
-              key: _formKey,
-              child: Column(
-                children: [
-                  // 3. New Password Field
-                  TextFormField(
-                    controller: _newPasswordController,
-                    obscureText: true,
-                    decoration:
-                    const InputDecoration(labelText: 'New Password'),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter a password';
-                      }
-                      if (value.length < 6) {
-                        return 'Password must be at least 6 characters';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  // 4. Confirm Password Field
-                  TextFormField(
-                    controller: _confirmPasswordController,
-                    obscureText: true,
-                    decoration:
-                    const InputDecoration(labelText: 'Confirm Password'),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please confirm your password';
-                      }
-                      // 5. Check if it matches the other field
-                      if (value != _newPasswordController.text) {
-                        return 'Passwords do not match';
-                      }
-                      return null;
-                    },
-                  ),
-                ],
+            // 🌟 Floating Profile Card
+            Card(
+              color: Colors.black,
+              elevation: 12,
+              shadowColor: gold.withOpacity(0.6),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(color: gold, width: 1.2),
+              ),
+              margin: const EdgeInsets.only(bottom: 24),
+              child: Padding(
+                padding: const EdgeInsets.all(20.0),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 35,
+                      backgroundColor: gold,
+                      child: const Icon(Icons.person,
+                          color: Colors.black, size: 40),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Logged in as:',
+                            style: TextStyle(
+                              color: Colors.grey[400],
+                              fontSize: 16,
+                            ),
+                          ),
+                          Text(
+                            _currentUser?.email ?? 'Not logged in',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 24),
 
-            // 6. "Change Password" Button
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
+            // 💛 Floating Change Password Card
+            Card(
+              color: Colors.black,
+              elevation: 12,
+              shadowColor: gold.withOpacity(0.6),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(color: gold, width: 1.2),
               ),
-              onPressed: _isLoading ? null : _changePassword,
-              child: _isLoading
-                  ? const CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-              )
-                  : const Text('Change Password'),
+              child: Padding(
+                padding: const EdgeInsets.all(20.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Change Password',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    Form(
+                      key: _formKey,
+                      child: Column(
+                        children: [
+                          // New Password Field
+                          TextFormField(
+                            controller: _newPasswordController,
+                            obscureText: true,
+                            style: const TextStyle(color: Colors.white),
+                            decoration: InputDecoration(
+                              labelText: 'New Password',
+                              labelStyle: TextStyle(color: gold),
+                              enabledBorder: OutlineInputBorder(
+                                borderSide: BorderSide(color: gold),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderSide:
+                                BorderSide(color: gold, width: 2),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'Please enter a password';
+                              }
+                              if (value.length < 6) {
+                                return 'Password must be at least 6 characters';
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 16),
+
+                          // Confirm Password Field
+                          TextFormField(
+                            controller: _confirmPasswordController,
+                            obscureText: true,
+                            style: const TextStyle(color: Colors.white),
+                            decoration: InputDecoration(
+                              labelText: 'Confirm Password',
+                              labelStyle: TextStyle(color: gold),
+                              enabledBorder: OutlineInputBorder(
+                                borderSide: BorderSide(color: gold),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderSide:
+                                BorderSide(color: gold, width: 2),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'Please confirm your password';
+                              }
+                              if (value != _newPasswordController.text) {
+                                return 'Passwords do not match';
+                              }
+                              return null;
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: gold,
+                        foregroundColor: Colors.black,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: _isLoading ? null : _changePassword,
+                      child: _isLoading
+                          ? const CircularProgressIndicator(
+                        valueColor:
+                        AlwaysStoppedAnimation<Color>(Colors.black),
+                      )
+                          : const Text(
+                        'Change Password',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
 
-            const SizedBox(height: 40),
-            const Divider(),
-            const SizedBox(height: 20),
-
-            // 7. The "Logout" Button
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red[700], // Make it red
-              ),
-              onPressed: _signOut,
-              child: const Text('Log Out'),
-            ),
+            const SizedBox(height: 100),
           ],
         ),
       ),

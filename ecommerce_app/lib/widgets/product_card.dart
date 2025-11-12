@@ -1,16 +1,11 @@
 import 'package:flutter/material.dart';
 
-// 1. This is a simple StatelessWidget
 class ProductCard extends StatelessWidget {
-
-  // 2. We'll require the data we need to display
   final String productName;
   final double price;
   final String imageUrl;
   final VoidCallback? onTap;
 
-
-  // 3. The constructor takes this data
   const ProductCard({
     super.key,
     required this.productName,
@@ -21,15 +16,23 @@ class ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    backgroundColor: const Color(0xFF608498);
+    const gold = Color(0xFFFFD700);
+
     return GestureDetector(
-      onTap: onTap, // ✅ This makes the card respond to taps
+      onTap: onTap,
       child: Card(
-        // 2. The theme's 'clipBehavior' will handle the clipping
-        clipBehavior: Clip.antiAlias, // optional but recommended
+        color: Colors.black,
+        elevation: 6,
+        shadowColor: gold.withOpacity(0.4),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(15),
+          side: BorderSide(color: gold, width: 1.5),
+        ),
+        clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // 🖼 Product Image
             Expanded(
               flex: 3,
               child: Image.network(
@@ -37,27 +40,30 @@ class ProductCard extends StatelessWidget {
                 fit: BoxFit.cover,
                 loadingBuilder: (context, child, loadingProgress) {
                   if (loadingProgress == null) return child;
-                  return const Center(child: CircularProgressIndicator());
+                  return const Center(
+                    child: CircularProgressIndicator(color: gold),
+                  );
                 },
                 errorBuilder: (context, error, stackTrace) {
                   return const Center(
-                    child: Icon(
-                        Icons.broken_image, size: 40, color: Colors.grey),
+                    child: Icon(Icons.broken_image, size: 40, color: Colors.grey),
                   );
                 },
               ),
             ),
+
+            // 📋 Product Info
             Expanded(
               flex: 2,
               child: Padding(
                 padding: const EdgeInsets.all(10.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.start,
                   children: [
                     Text(
                       productName,
                       style: const TextStyle(
+                        color: Colors.white,
                         fontWeight: FontWeight.bold,
                         fontSize: 16,
                       ),
@@ -67,9 +73,9 @@ class ProductCard extends StatelessWidget {
                     const Spacer(),
                     Text(
                       '₱${price.toStringAsFixed(2)}',
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 15,
-                        color: Colors.grey[800],
+                        color: gold,
                         fontWeight: FontWeight.bold,
                       ),
                     ),

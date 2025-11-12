@@ -1,5 +1,5 @@
-import 'package:ecommerce_app/screens/order_history_screen.dart'; // 1. ADD THIS
-import 'package:ecommerce_app/screens/profile_screen.dart'; // 1. ADD THIS
+import 'package:ecommerce_app/screens/order_history_screen.dart';
+import 'package:ecommerce_app/screens/profile_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -10,8 +10,7 @@ import 'package:ecommerce_app/screens/cart_screen.dart';
 import 'package:ecommerce_app/providers/cart_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:ecommerce_app/screens/chat_screen.dart';
-import 'package:ecommerce_app/widgets/notification_icon.dart'; // 1. ADD THIS
-
+import 'package:ecommerce_app/widgets/notification_icon.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -24,7 +23,6 @@ class _HomeScreenState extends State<HomeScreen> {
   String _userRole = 'user';
   final User? _currentUser = FirebaseAuth.instance.currentUser;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-
 
   @override
   void initState() {
@@ -45,34 +43,42 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _signOut() async {
-    await FirebaseAuth.instance.signOut();
-  }
-
   @override
   Widget build(BuildContext context) {
+    const gold = Color(0xFFFFD700);
+
     return Scaffold(
+      backgroundColor: Colors.black,
       appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: gold,
+        elevation: 4,
+        shadowColor: gold.withOpacity(0.5),
         title: Row(
           children: [
-            Text(_currentUser != null ? 'Welcome!' : 'Home'),
-
-            // 2. ADD this new title:
-            Image.asset(
-              'assets/images/splash_logo.png', // 3. The path to your logo
-              height: 40, // 4. Set a fixed height
+            Text(
+              _currentUser != null ? 'Welcome!' : 'Home',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
             ),
-            // 5. 'centerTitle' is now handled by our global AppBarTheme
-          ],),
+            const SizedBox(width: 10),
+            Image.asset(
+              'assets/images/splash_logo.png',
+              height: 40,
+            ),
+          ],
+        ),
         actions: [
-          // Cart Icon with badge
+          // 🛒 Cart Icon with gold color
           Consumer<CartProvider>(
             builder: (context, cart, child) {
               return Badge(
                 label: Text(cart.itemCount.toString()),
                 isLabelVisible: cart.itemCount > 0,
                 child: IconButton(
-                  icon: const Icon(Icons.shopping_cart),
+                  icon: const Icon(Icons.shopping_cart, color: gold),
                   onPressed: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
@@ -85,13 +91,12 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
 
-          // 2. --- ADD OUR NEW WIDGET ---
+          // 🔔 Notification icon in gold
           const NotificationIcon(),
-          // --- END OF NEW WIDGET ---
 
-          // 2. --- ADD THIS NEW BUTTON ---
+          // 📦 Order History
           IconButton(
-            icon: const Icon(Icons.receipt_long), // A "receipt" icon
+            icon: const Icon(Icons.receipt_long, color: gold),
             tooltip: 'My Orders',
             onPressed: () {
               Navigator.of(context).push(
@@ -101,10 +106,11 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             },
           ),
-          // Admin Panel icon (if admin)
+
+          // 🛠 Admin panel (only visible if admin)
           if (_userRole == 'admin')
             IconButton(
-              icon: const Icon(Icons.admin_panel_settings),
+              icon: const Icon(Icons.admin_panel_settings, color: gold),
               tooltip: 'Admin Panel',
               onPressed: () {
                 Navigator.of(context).push(
@@ -114,19 +120,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 );
               },
             ),
-          // 5. --- THIS IS THE CHANGE ---
-          //    DELETE the old "Logout" IconButton
-          /*
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Logout',
-            onPressed: _signOut, // We are deleting this
-          ),
-          */
 
-          // 6. ADD this new "Profile" IconButton
+          // 👤 Profile Button
           IconButton(
-            icon: const Icon(Icons.person_outline),
+            icon: const Icon(Icons.person_outline, color: gold),
             tooltip: 'Profile',
             onPressed: () {
               Navigator.of(context).push(
@@ -138,11 +135,14 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
+
       body: StreamBuilder<QuerySnapshot>(
         stream: FirebaseFirestore.instance.collection('products').snapshots(),
         builder: (context, snapshot) {
           if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(
+              child: CircularProgressIndicator(color: gold),
+            );
           }
 
           final products = snapshot.data!.docs;
@@ -179,34 +179,36 @@ class _HomeScreenState extends State<HomeScreen> {
           );
         },
       ),
-      // 1. --- REPLACE YOUR 'floatingActionButton:' ---
-      floatingActionButton: _userRole == 'user'
-          ? StreamBuilder<DocumentSnapshot>( // 2. A new StreamBuilder
-        // 3. Listen to *this user's* chat document
-        stream: _firestore.collection('chats').doc(_currentUser!.uid).snapshots(),
-        builder: (context, snapshot) {
 
+      // 💬 Floating "Contact Admin" Button (Black & Gold)
+      floatingActionButton: _userRole == 'user'
+          ? StreamBuilder<DocumentSnapshot>(
+        stream: _firestore
+            .collection('chats')
+            .doc(_currentUser!.uid)
+            .snapshots(),
+        builder: (context, snapshot) {
           int unreadCount = 0;
-          // 4. Check if the doc exists and has our count field
           if (snapshot.hasData && snapshot.data!.exists) {
-            // Ensure data is not null before casting
             final data = snapshot.data!.data();
             if (data != null) {
-              unreadCount = (data as Map<String, dynamic>)['unreadByUserCount'] ?? 0;
+              unreadCount =
+                  (data as Map<String, dynamic>)['unreadByUserCount'] ??
+                      0;
             }
           }
 
-          // 5. --- THE FIX for "trailing not defined" ---
-          //    We wrap the FAB in the Badge widget
           return Badge(
-            // 6. Show the count in the badge
             label: Text('$unreadCount'),
-            // 7. Only show the badge if the count is > 0
             isLabelVisible: unreadCount > 0,
-            // 8. The FAB is now the *child* of the Badge
             child: FloatingActionButton.extended(
+              backgroundColor: gold,
+              foregroundColor: Colors.black,
               icon: const Icon(Icons.support_agent),
-              label: const Text('Contact Admin'),
+              label: const Text(
+                'Contact Admin',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
               onPressed: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(
@@ -218,14 +220,9 @@ class _HomeScreenState extends State<HomeScreen> {
               },
             ),
           );
-          // --- END OF FIX ---
         },
       )
-          : null, // 9. If admin, don't show the FAB
+          : null,
     );
   }
 }
-
-
-
-
